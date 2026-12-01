@@ -1,0 +1,452 @@
+# Board: M5Stack ATOM Lite (M5Stack)
+# Lichterkette mit 66 LEDs, ersetzt den originalen iDeal-LED-Controller
+# Die Hardware ist firmware-neutral: statt ESPHome geht genauso WLED
+# (GPIO26, 66 LEDs, WS281x, Farbreihenfolge BGR). Diese Datei ist die ESPHome-Variante.
+# Annahme bei allen Effekten: LED 0 sitzt unten am Controller, die Kette läuft nach oben.
+
+substitutions:
+  device_name: Atom-Lite-Lichterkette
+  manufacturer: M5Stack
+  model: ATOM Lite
+  name: atom-lite-lichterkette
+  project_version: "1.1.2"
+  encryption_key: "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="   # CHANGE ME: your own random 32-byte base64 key
+  ap_fallback_pw: "fallback1234"   # CHANGE ME
+
+  # Lichterkette
+  led_pin: GPIO26
+  led_count: "66"
+  led_color_order: BGR        # Blau und Rot waren vertauscht
+
+esphome:
+  name: ${name}
+  friendly_name: ${device_name}
+  comment: Lichterkette mit ${manufacturer} ${model}
+  project:
+    name: 3djupp.lichterkette   # Version erscheint in HA beim Gerät
+    version: ${project_version}
+  on_boot:
+    priority: -100
+    then:
+      # gespeicherte Helligkeitsgrenze auf die Kette anwenden
+      - lambda: |-
+          float f = id(max_brightness).state / 100.0f;
+          static_cast<light::AddressableLight *>(id(kette).get_output())->set_correction(f, f, f);
+      - script.execute: blank_buffer
+      # Startverhalten: Aus / An / Zuletzt (= wiederhergestellter Zustand)
+      - if:
+          condition:
+            lambda: 'return id(start_mode).active_index().value_or(0) == 1;'
+          then:
+            - light.turn_on: kette
+      - if:
+          condition:
+            lambda: 'return id(start_mode).active_index().value_or(0) == 0;'
+          then:
+            - light.turn_off: kette
+
+esp32:
+  variant: esp32
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+    advanced:
+      flash_chip: gd          # spart IRAM
+      sram1_as_iram: true     # +40 KB IRAM
+
+# Enable logging
+logger:
+  level: WARN # Or DEBUG if needed
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: ${encryption_key}
+
+ota:
+  - platform: esphome
+    encryption:   # ohne eigenen Key: nutzt den API-Key
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: ${name}
+    password: ${ap_fallback_pw}
+
+captive_portal:
+
+# Bluetooth settings
+bluetooth_proxy:
+  active: true # activate bluetooth proxy
+  connection_slots: 2
+
+# ---------------------------------------------------------------------------
+# Einstellungen (bleiben nach Neustart erhalten)
+# ---------------------------------------------------------------------------
+number:
+  - platform: template
+    name: "Max. Helligkeit"
+    id: max_brightness
+    icon: mdi:brightness-percent
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: slider
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      then:
+        # Grenze wirkt direkt auf die Ausgabe, die Helligkeit in HA bleibt unverändert
+        - lambda: |-
+            float f = x / 100.0f;
+            auto *out = static_cast<light::AddressableLight *>(id(kette).get_output());
+            out->set_correction(f, f, f);
+            // Beim Booten wird dieser Trigger vor dem Licht initialisiert: dort nicht neu zeichnen
+            if (id(kette).remote_values.is_on()) out->schedule_show();
+
+  - platform: template
+    name: "Effektgeschwindigkeit"
+    id: effect_speed
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: slider
+    min_value: 25
+    max_value: 300
+    step: 25
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+
+select:
+  - platform: template
+    name: "Startverhalten"
+    id: start_mode
+    icon: mdi:power-settings
+    entity_category: config
+    options:
+      - "Aus"
+      - "An"
+      - "Zuletzt"
+    initial_option: "Aus"
+    restore_value: true
+    optimistic: true
+
+  - platform: template
+    name: "Auto-Aus"
+    id: auto_off_select
+    icon: mdi:timer-off-outline
+    entity_category: config
+    options:
+      - "Aus"
+      - "1 Stunde"
+      - "2 Stunden"
+      - "4 Stunden"
+      - "8 Stunden"
+    initial_option: "Aus"
+    restore_value: true
+    optimistic: true
+    on_value:
+      then:
+        # Timer mit neuer Dauer neu starten, falls die Kette gerade an ist
+        - if:
+            condition:
+              light.is_on: kette
+            then:
+              - script.execute: auto_off
+
+# ---------------------------------------------------------------------------
+# Diagnose
+# ---------------------------------------------------------------------------
+text_sensor:
+  - platform: uptime
+    name: Uptime
+    icon: mdi:clock-check-outline
+  - platform: version
+    name: "ESPHome Version"
+    entity_category: diagnostic
+    hide_timestamp: true
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    entity_category: diagnostic
+    update_interval: 60s
+
+button:
+  - platform: restart
+    id: restart_button
+    name: "Restart"
+
+binary_sensor:
+  - platform: status
+    name: "Node Status"
+    id: system_status
+  # Taster auf dem Atom Lite: schaltet die Kette um
+  - platform: gpio
+    name: "Taster"
+    pin:
+      number: GPIO39
+      inverted: true
+    on_press:
+      - light.toggle: kette
+
+# IR-Empfänger der alten Platine (vorerst deaktiviert, Pin noch klären)
+# remote_receiver:
+#   pin:
+#     number: GPIO19
+#     inverted: true
+#     mode:
+#       input: true
+#       pullup: true
+#   dump: all
+
+# ---------------------------------------------------------------------------
+# Auto-Aus
+# ---------------------------------------------------------------------------
+script:
+  - id: auto_off
+    mode: restart   # jeder Aufruf startet den Timer neu
+    then:
+      - if:
+          condition:
+            lambda: 'return id(auto_off_select).active_index().value_or(0) != 0;'
+          then:
+            - delay: !lambda |-
+                switch (id(auto_off_select).active_index().value_or(0)) {
+                  case 1: return (uint32_t) 3600000;    // 1 Stunde
+                  case 2: return (uint32_t) 7200000;    // 2 Stunden
+                  case 3: return (uint32_t) 14400000;   // 4 Stunden
+                  default: return (uint32_t) 28800000;  // 8 Stunden
+                }
+            - light.turn_off: kette
+
+  # Pixelpuffer nach dem Ausschalten schwarz machen, sonst blitzt beim
+  # nächsten Einschalten kurz der Standardfarbwert (weiß) auf
+  - id: blank_buffer
+    mode: restart
+    then:
+      - delay: 600ms
+      - if:
+          condition:
+            light.is_off: kette
+          then:
+            - light.addressable_set:
+                id: kette
+                red: 0%
+                green: 0%
+                blue: 0%
+
+# ---------------------------------------------------------------------------
+# Lichterkette
+# ---------------------------------------------------------------------------
+light:
+  - platform: esp32_rmt_led_strip
+    name: "Lichterkette"
+    id: kette
+    pin: ${led_pin}
+    num_leds: ${led_count}
+    chipset: WS2812
+    channel_colors: ${led_color_order}
+    default_transition_length: 0.3s
+    restore_mode: RESTORE_DEFAULT_OFF
+
+    on_turn_on:
+      - script.execute: auto_off
+    on_turn_off:
+      - script.stop: auto_off
+      - script.execute: blank_buffer
+
+    # Alle Effekte folgen "Effektgeschwindigkeit". LED 0 = unten, Bewegung nach oben = steigender Index.
+    effects:
+      # --- Ruhig / warm ---
+      - addressable_lambda:
+          name: "Kerzenlicht"
+          update_interval: 20ms
+          lambda: |-
+            static float lvl[256];
+            static float tgt[256];
+            static uint32_t last = 0;
+            float speed = id(effect_speed).state / 100.0f;
+            if (!(speed > 0)) speed = 1;
+            if (initial_run) {
+              for (int i = 0; i < 256; i++) { lvl[i] = 0.75f; tgt[i] = 0.75f; }
+            }
+            if (millis() - last < (uint32_t)(40 / speed)) return;
+            last = millis();
+            for (int i = 0; i < it.size() && i < 256; i++) {
+              if ((random_uint32() % 100) < 12) tgt[i] = 0.5f + 0.5f * random_float();
+              lvl[i] += (tgt[i] - lvl[i]) * 0.3f;
+              float v = lvl[i];
+              // warmweiß statt Orange: Grün/Blau-Anteil bleibt hoch
+              it[i] = Color((uint8_t)(255 * v), (uint8_t)((100 + 70 * v) * v), (uint8_t)((15 + 50 * v) * v));
+            }
+      - addressable_lambda:
+          name: "Warmweiß funkelnd"
+          update_interval: 20ms
+          lambda: |-
+            static float lvl[256];
+            static uint32_t last = 0;
+            float speed = id(effect_speed).state / 100.0f;
+            if (!(speed > 0)) speed = 1;
+            if (initial_run) {
+              for (int i = 0; i < 256; i++) lvl[i] = 0;
+            }
+            if (millis() - last < (uint32_t)(30 / speed)) return;
+            last = millis();
+            if ((random_uint32() % 100) < 25) lvl[random_uint32() % it.size()] = 1.0f;
+            for (int i = 0; i < it.size() && i < 256; i++) {
+              lvl[i] *= 0.92f;
+              float v = 0.30f + 0.70f * lvl[i];
+              it[i] = Color((uint8_t)(255 * v), (uint8_t)(150 * v), (uint8_t)(55 * v));
+            }
+      # --- Bewegung nach oben ---
+      - addressable_lambda:
+          name: "Aufsteigende Lichter"
+          update_interval: 25ms
+          lambda: |-
+            float speed = id(effect_speed).state / 100.0f;
+            if (!(speed > 0)) speed = 1;
+            const float period = 22.0f;
+            const float tail = 9.0f;
+            float head = fmodf((float)(millis() % 3600000) * speed * 0.012f, period);   // 12 LEDs pro Sekunde
+            for (int i = 0; i < it.size(); i++) {
+              float d = fmodf(head - (float) i, period);
+              if (d < 0) d += period;
+              float v = d < tail ? (1.0f - d / tail) : 0.0f;
+              float b = 0.05f + 0.95f * v * v;
+              it[i] = Color((uint8_t)(255 * b), (uint8_t)(150 * b), (uint8_t)(55 * b));
+            }
+      - addressable_lambda:
+          name: "Weihnachts-Lauflicht"
+          update_interval: 25ms
+          lambda: |-
+            static const Color pal[3] = {Color(255, 0, 0), Color(0, 255, 0), Color(255, 150, 0)};
+            float speed = id(effect_speed).state / 100.0f;
+            if (!(speed > 0)) speed = 1;
+            const float period = 22.0f;
+            const float tail = 10.0f;
+            double pos = (double) millis() * speed * 0.012;
+            for (int i = 0; i < it.size(); i++) {
+              double x = pos - i;
+              long k = (long) floor(x / period);
+              float d = (float)(x - k * period);
+              float v = d < tail ? (1.0f - d / tail) : 0.0f;
+              v = 0.04f + 0.96f * v * v;
+              Color c = pal[((k % 3) + 3) % 3];
+              it[i] = Color((uint8_t)(c.r * v), (uint8_t)(c.g * v), (uint8_t)(c.b * v));
+            }
+      - addressable_lambda:
+          name: "Zuckerstange"
+          update_interval: 30ms
+          lambda: |-
+            float speed = id(effect_speed).state / 100.0f;
+            if (!(speed > 0)) speed = 1;
+            int offset = ((uint32_t)(millis() * speed) / 120) % 6;
+            for (int i = 0; i < it.size(); i++) {
+              it[i] = (((i + 6 - offset) / 3) % 2 == 0) ? Color(255, 0, 0) : Color(255, 255, 255);
+            }
+      - addressable_lambda:
+          name: "Regenbogen"
+          update_interval: 30ms
+          lambda: |-
+            float speed = id(effect_speed).state / 100.0f;
+            if (!(speed > 0)) speed = 1;
+            float base = (float)(millis() % 7200000) * speed * 0.05f;   // Grad pro ms
+            for (int i = 0; i < it.size(); i++) {
+              float h = fmodf(base - i * (360.0f / it.size()), 360.0f);
+              if (h < 0) h += 360.0f;
+              float x = 1.0f - fabsf(fmodf(h / 60.0f, 2.0f) - 1.0f);
+              float r = 0, g = 0, b = 0;
+              switch ((int)(h / 60.0f)) {
+                case 0: r = 1; g = x; break;
+                case 1: r = x; g = 1; break;
+                case 2: g = 1; b = x; break;
+                case 3: g = x; b = 1; break;
+                case 4: r = x; b = 1; break;
+                default: r = 1; b = x; break;
+              }
+              it[i] = Color((uint8_t)(r * 255), (uint8_t)(g * 255), (uint8_t)(b * 255));
+            }
+      # --- Bewegung nach unten ---
+      - addressable_lambda:
+          name: "Schneefall"
+          update_interval: 30ms
+          lambda: |-
+            static float pos[8];
+            static float vel[8];
+            static bool act[8];
+            static uint32_t last = 0;
+            float speed = id(effect_speed).state / 100.0f;
+            if (!(speed > 0)) speed = 1;
+            if (initial_run) {
+              for (int k = 0; k < 8; k++) act[k] = false;
+              it.all() = Color::BLACK;
+              last = millis();
+            }
+            float dt = (millis() - last) / 1000.0f;
+            if (dt > 0.2f) dt = 0.2f;
+            last = millis();
+            it.all().fade_to_black(25);
+            if ((random_uint32() % 100) < 6) {
+              for (int k = 0; k < 8; k++) {
+                if (!act[k]) {
+                  act[k] = true;
+                  pos[k] = it.size() - 1;
+                  vel[k] = 4.0f + 6.0f * random_float();
+                  break;
+                }
+              }
+            }
+            for (int k = 0; k < 8; k++) {
+              if (!act[k]) continue;
+              pos[k] -= vel[k] * speed * dt;
+              if (pos[k] < 0) { act[k] = false; continue; }
+              it[(int) pos[k]] = Color(190, 215, 255);
+            }
+      # --- Weihnachtlich bunt ---
+      - addressable_lambda:
+          name: "Weihnachtsfunkeln"
+          update_interval: 20ms
+          lambda: |-
+            static const Color palette[4] = {
+              Color(255, 0, 0), Color(0, 255, 0), Color(255, 160, 0), Color(255, 255, 255)
+            };
+            static uint32_t last = 0;
+            float speed = id(effect_speed).state / 100.0f;
+            if (!(speed > 0)) speed = 1;
+            if (initial_run) it.all() = Color::BLACK;
+            if (millis() - last < (uint32_t)(50 / speed)) return;
+            last = millis();
+            it.all().fade_to_black(10);
+            if ((random_uint32() % 100) < 30) {
+              it[random_uint32() % it.size()] = palette[random_uint32() % 4];
+            }
+      - addressable_lambda:
+          name: "Tannenbaum"
+          update_interval: 40ms
+          lambda: |-
+            static const Color lamps[3] = {Color(255, 0, 0), Color(255, 160, 0), Color(255, 255, 255)};
+            float speed = id(effect_speed).state / 100.0f;
+            if (!(speed > 0)) speed = 1;
+            float t = millis() % 3600000 * speed / 1000.0f;
+            int n = it.size();
+            for (int i = 0; i < n; i++) {
+              if (i >= n - 3) {
+                // Stern an der Spitze
+                float b = 0.75f + 0.25f * sinf(t * 3.0f);
+                it[i] = Color((uint8_t)(255 * b), (uint8_t)(190 * b), (uint8_t)(60 * b));
+              } else if (i % 5 == 0) {
+                float b = 0.5f + 0.5f * sinf(t * 2.0f + i);
+                Color c = lamps[(i / 5) % 3];
+                it[i] = Color((uint8_t)(c.r * b), (uint8_t)(c.g * b), (uint8_t)(c.b * b));
+              } else {
+                it[i] = Color(0, 80, 0);
+              }
+            }
