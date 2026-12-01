@@ -1,4 +1,4 @@
-"""Gehäuse v2: Atom Lite + 3x WAGO 221-2411, Zugentlastung per Kabelbinder, Schiebedeckel.
+"""Gehäuse: Atom Lite + 3x WAGO 221-2411, Zugentlastung per Kabelbinder, Schiebedeckel.
 Alle Maße in mm. X = Breite (zentriert), Y = Länge (Kabeleingang bei Y=0), Z = Höhe."""
 import numpy as np, trimesh
 from shapely.geometry import box as sbox
@@ -131,7 +131,7 @@ for k in range(3):   # Griffrillen
     lcuts.append(box(-8,8,yy-0.4,yy+0.4,z_lt-0.6,z_lt+1))
 lid = D(lid,lcuts)
 
-case.export('case-base-v2.stl'); lid.export('case-sliding-lid-v2.stl')
+case.export('case-base.stl'); lid.export('case-sliding-lid.stl')
 ov = trimesh.boolean.intersection([case,lid],engine='manifold')
 print('Aussen %.1f x %.1f x %.1f | Deckel %.1f x %.1f x %.1f' % (2*half_out,L_out,z_top,2*xl,L_out+LID_TAB-y_l0,LID_T))
 print('watertight', case.is_watertight, lid.is_watertight, '| Überschneidung Deckel/Gehäuse mm3:', round(ov.volume,3) if len(ov.faces) else 0)
