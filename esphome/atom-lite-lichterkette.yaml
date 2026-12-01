@@ -10,8 +10,6 @@ substitutions:
   model: ATOM Lite
   name: atom-lite-lichterkette
   project_version: "1.1.2"
-  encryption_key: "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="   # CHANGE ME: your own random 32-byte base64 key
-  ap_fallback_pw: "fallback1234"   # CHANGE ME
 
   # Lichterkette
   led_pin: GPIO26
@@ -61,7 +59,7 @@ logger:
 # Enable Home Assistant API
 api:
   encryption:
-    key: ${encryption_key}
+    key: !secret api_encryption_key
 
 ota:
   - platform: esphome
@@ -74,7 +72,7 @@ wifi:
   # Enable fallback hotspot (captive portal) in case wifi connection fails
   ap:
     ssid: ${name}
-    password: ${ap_fallback_pw}
+    password: !secret ap_fallback_password
 
 captive_portal:
 
