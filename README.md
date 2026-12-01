@@ -4,7 +4,7 @@ Replace the dumb Bluetooth/IR controller of a cheap 10 m / 66 LED USB fairy ligh
 The chain is a normal WS2812-style addressable LED string, so it runs with **ESPHome** (config in this repo) or **WLED** (same hardware, see below) and shows up in **Home Assistant**.
 Includes a small 3D-printable case with cable strain relief for the WAGO clamps that hold the splice.
 
-> Status: work in progress. The ESPHome config (v1.1.2) is validated with `esphome config` but not yet confirmed on the device after the latest changes. The case (v2) is being test-printed, fit is not confirmed yet. Please open an issue if something does not fit.
+> Status: work in progress. The ESPHome config (v1.1.2) is validated with `esphome config` but not yet confirmed on the device after the latest changes. The case is being test-printed, fit is not confirmed yet. Please open an issue if something does not fit.
 
 ## What this is
 
@@ -34,7 +34,7 @@ Double check the pin labels against your own board before powering the chain.
 File: [esphome/atom-lite-lichterkette.yaml](esphome/atom-lite-lichterkette.yaml)
 
 1. Copy `esphome/secrets.example.yaml` to `secrets.yaml` and fill in your Wi-Fi.
-2. Replace `encryption_key` and `ap_fallback_pw` in the substitutions block (the OTA password uses the API key).
+2. Fill in Wi-Fi, `api_encryption_key` (`openssl rand -base64 32`) and `ap_fallback_password` in `secrets.yaml` (the OTA password uses the API key).
 3. Flash the first time over USB, afterwards OTA: `esphome run esphome/atom-lite-lichterkette.yaml`.
 
 Features:
@@ -70,10 +70,10 @@ Files in [case/](case/):
 
 | File | |
 |---|---|
-| `case-base-v2.stl` | Base with Atom Lite pocket, three WAGO pockets and cable-tie strain relief |
-| `case-sliding-lid-v2.stl` | Sliding lid with detent and a finger hole for the Atom button |
+| `case-base.stl` | Base with Atom Lite pocket, three WAGO pockets and cable-tie strain relief |
+| `case-sliding-lid.stl` | Sliding lid with detent and a finger hole for the Atom button |
 | `gen_case.py` | Parametric generator (Python, trimesh + manifold3d + shapely), edit the parameters at the top |
-| `case-sections-v2.png` | Section views |
+| `case-sections.png` | Section views |
 
 Outer size about 33.3 x 86.3 x 20.6 mm.
 
