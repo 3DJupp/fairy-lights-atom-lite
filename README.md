@@ -75,13 +75,14 @@ Files in [case/](case/):
 | `gen_case.py` | Parametric generator (Python, trimesh + manifold3d + shapely), edit the parameters at the top |
 | `case-sections.png` | Section views |
 
-Outer size about 33.3 x 86.3 x 20.6 mm.
+Outer size about 32.1 x 85.9 x 20.8 mm.
 
 - The cable tie goes around the chain cable in front of the clamps. Slots are on both sides of the cable, the tie returns through a groove in the underside.
 - Pocket corners are rounded like the real Atom Lite, USB-C opening and cable entry are rounded too.
 - The lid slides in from the USB end and is meant to click into place with two small detent bumps. No screws.
 - Printing: base floor down, lid flat. Designed to print without supports (not yet verified on a printer).
-- If the lid is too tight or too loose, adjust `LID_SIDE`, `LID_GAP` and `LID_TOP` in `gen_case.py`. Measure your Atom Lite and set `ATOM_R` (corner radius).
+- Tolerances: 0.1 mm per side for the WAGO pockets (`W_CLEAR`), 0.3 mm for the Atom Lite (`CLEAR`), a bit more for the sliding lid (`LID_SIDE`, `LID_GAP`, `LID_TOP`). If the lid is too tight or too loose, adjust those in `gen_case.py`.
+- The cable entry is 6 x 2 mm for the flat ribbon cable of the chain. Change `CABLE_W` and `CABLE_H` for other cables. Measure your Atom Lite and set `ATOM_R` (corner radius).
 - Dimensions of the WAGO 221-2411 are from the datasheet. 221-2401 is assumed to be the same size.
 
 Case files: CC BY-SA 4.0. Code: MIT, see [LICENSE](LICENSE).
