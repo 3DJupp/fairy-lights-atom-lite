@@ -6,7 +6,8 @@ from trimesh.boolean import union, difference
 
 # ---------------- Parameter ----------------
 WALL, FLOOR = 2.0, 3.0
-CLEAR     = 0.3                      # Spiel je Seite für Bauteile
+CLEAR     = 0.3                      # Spiel je Seite für den Atom Lite (passt laut Test)
+W_CLEAR   = 0.1                      # Spiel je Seite für die WAGOs (0,3 war zu lose)
 R_OUT     = 2.0                      # Rundung der senkrechten Außenkanten
 
 WAGO_W, WAGO_L = 8.1, 35.5           # 221-2411 laut Datenblatt (Höhe 8,9)
@@ -18,25 +19,25 @@ DIV       = 1.6                      # Trennwand Drahtzone / Atom
 NOTCH_W   = 15.0                     # Drahtdurchlass in der Trennwand
 STRAIN_L  = 12.0                     # Zone für Kabelaufteilung + Zugentlastung
 WIRE_GAP  = 8.0
-CABLE_W, CABLE_H, CABLE_R = 8.0, 6.0, 2.5
+CABLE_W, CABLE_H, CABLE_R = 6.0, 2.0, 1.0   # flaches Kabel, 6 x 2 mm
 TIE_W, TIE_T = 3.0, 1.6              # Kabelbinder-Schlitz: 3 mm in Kabelrichtung, 1,6 mm quer
-TIE_X     = 5.5                      # Schlitze links/rechts vom Kabel
+TIE_X     = 4.5                      # Schlitze links/rechts vom Kabel
 USB_W, USB_H, USB_R = 14.0, 8.0, 3.5 # USB-C-Öffnung mit Rundung
 
 # Schiebedeckel
 LID_T     = 2.2
 GROOVE_D  = 1.0                      # Nut-Tiefe in der Seitenwand
 ROOF      = 1.0                      # Material über der Nut
-LID_GAP   = 0.15                     # Luft unter dem Deckel
-LID_TOP   = 0.25                     # Luft über dem Deckel
-LID_SIDE  = 0.30                     # Luft seitlich in der Nut
+LID_GAP   = 0.25                     # Luft unter dem Deckel
+LID_TOP   = 0.30                     # Luft über dem Deckel
+LID_SIDE  = 0.35                     # Luft seitlich in der Nut
 LID_FRONT = 0.30                     # Luft vorn am Anschlag
 LID_TAB   = 3.0                      # Deckel steht hinten über (Griff)
 BTN_D     = 18.0
-BUMP_R, BUMP_X = 0.6, 9.0            # Rast-Noppen am Deckelende
+BUMP_R, BUMP_X = 0.5, 9.0            # Rast-Noppen am Deckelende
 
 # ---------------- abgeleitete Maße ----------------
-w_c, l_c = WAGO_W + 2*CLEAR, WAGO_L + 2*CLEAR
+w_c, l_c = WAGO_W + 2*W_CLEAR, WAGO_L + 2*W_CLEAR
 inner_w  = N_WAGO*w_c + (N_WAGO-1)*RIB
 half_in  = inner_w/2
 half_out = half_in + WALL
@@ -116,7 +117,7 @@ for yt in (WALL+4, WALL+9):
     cuts.append(box(-TIE_X-TIE_T/2,TIE_X+TIE_T/2,yt-TIE_W/2,yt+TIE_W/2,-1,1.4))
 case = D(case,cuts)
 # Rast-Noppen auf der Hinterwand
-case = U([case]+[sph(sx*BUMP_X,L_out-WALL/2,z_g0-0.25,BUMP_R) for sx in (-1,1)])
+case = U([case]+[sph(sx*BUMP_X,L_out-WALL/2,z_g0-0.15,BUMP_R) for sx in (-1,1)])
 
 # ---------------- Deckel ----------------
 xl = half_in + GROOVE_D - LID_SIDE
