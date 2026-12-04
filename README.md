@@ -1,7 +1,7 @@
 # Smart fairy lights with ESP32: ESPHome, WLED and Home Assistant
 
 <p align="center">
-  <img src="docs/assets/fairy-lights-overview.svg" alt="Smart Christmas fairy lights with M5Stack Atom Lite, 3D-printed enclosure and WAGO connectors" width="100%">
+  <img src="docs/assets/fairy-lights-overview.png" alt="Smart Christmas fairy lights with M5Stack Atom Lite, 3D-printed enclosure and WAGO connectors" width="100%">
 </p>
 
 Replace the dumb Bluetooth/IR controller of a cheap 10 m / 66 LED USB fairy light chain with an ESP32.
