@@ -1,12 +1,18 @@
 # Smart fairy lights with ESP32: ESPHome, WLED and Home Assistant
 
+<p align="center">
+  <img src="docs/assets/fairy-lights-overview.svg" alt="Smart Christmas fairy lights with M5Stack Atom Lite, 3D-printed enclosure and WAGO connectors" width="100%">
+</p>
+
 Replace the dumb Bluetooth/IR controller of a cheap 10 m / 66 LED USB fairy light chain with an ESP32.
 The chain is a normal WS2812-style addressable LED string, so it runs with **ESPHome** (config in this repo) or **WLED** (same hardware, see below) and shows up in **Home Assistant**.
 Includes a small 3D-printable case with cable strain relief for the WAGO clamps that hold the splice.
 
 > Status: work in progress. The ESPHome config (v1.1.2) is validated with `esphome config` but not yet confirmed on the device after the latest changes. The case is being test-printed, fit is not confirmed yet. Please open an issue if something does not fit.
 
-## What this is
+## At a glance
+
+This project combines a tiny **M5Stack Atom Lite**, three **WAGO 221-2411** lever connectors and a compact 3D-printed enclosure with cable strain relief and a sliding lid.
 
 | | |
 |---|---|
