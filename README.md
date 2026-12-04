@@ -72,6 +72,8 @@ I have not tested the WLED variant with this exact build yet. The case and wirin
 
 ## Case
 
+![Case section views](case/case-sections.png)
+
 Files in [case/](case/):
 
 | File | |
