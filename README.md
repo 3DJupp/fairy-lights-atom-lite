@@ -1,18 +1,12 @@
 # Smart fairy lights with ESP32: ESPHome, WLED and Home Assistant
 
-<p align="center">
-  <img src="docs/assets/fairy-lights-overview.png" alt="Smart Christmas fairy lights with M5Stack Atom Lite, 3D-printed enclosure and WAGO connectors" width="100%">
-</p>
-
 Replace the dumb Bluetooth/IR controller of a cheap 10 m / 66 LED USB fairy light chain with an ESP32.
 The chain is a normal WS2812-style addressable LED string, so it runs with **ESPHome** (config in this repo) or **WLED** (same hardware, see below) and shows up in **Home Assistant**.
 Includes a small 3D-printable case with cable strain relief for the WAGO clamps that hold the splice.
 
 > Status: work in progress. The ESPHome config (v1.1.2) is validated with `esphome config` but not yet confirmed on the device after the latest changes. The case is being test-printed, fit is not confirmed yet. Please open an issue if something does not fit.
 
-## At a glance
-
-This project combines a tiny **M5Stack Atom Lite**, three **WAGO 221-2411** lever connectors and a compact 3D-printed enclosure with cable strain relief and a sliding lid.
+## What this is
 
 | | |
 |---|---|
@@ -72,26 +66,26 @@ I have not tested the WLED variant with this exact build yet. The case and wirin
 
 ## Case
 
-![Case section views](case/case-sections.png)
-
 Files in [case/](case/):
 
 | File | |
 |---|---|
 | `case-base.stl` | Base with Atom Lite pocket, three WAGO pockets and cable-tie strain relief |
-| `case-sliding-lid.stl` | Sliding lid with detent and a finger hole for the Atom button |
+| `case-sliding-lid.stl` | Sliding lid with detent and a rounded square opening for the Atom button |
 | `gen_case.py` | Parametric generator (Python, trimesh + manifold3d + shapely), edit the parameters at the top |
 | `case-sections.png` | Section views |
 
-Outer size about 32.1 x 85.9 x 20.8 mm.
+Outer size about 32.4 x 85.2 x 17.6 mm.
 
-- The cable tie goes around the chain cable in front of the clamps. Slots are on both sides of the cable, the tie returns through a groove in the underside.
-- Pocket corners are rounded like the real Atom Lite, USB-C opening and cable entry are rounded too.
-- The lid slides in from the USB end and is meant to click into place with two small detent bumps. No screws.
-- Printing: base floor down, lid flat. Designed to print without supports (not yet verified on a printer).
-- Tolerances: 0.1 mm per side for the WAGO pockets (`W_CLEAR`), 0.3 mm for the Atom Lite (`CLEAR`), a bit more for the sliding lid (`LID_SIDE`, `LID_GAP`, `LID_TOP`). If the lid is too tight or too loose, adjust those in `gen_case.py`.
-- The cable entry is 6 x 2 mm for the flat ribbon cable of the chain. Change `CABLE_W` and `CABLE_H` for other cables. Measure your Atom Lite and set `ATOM_R` (corner radius).
-- Dimensions of the WAGO 221-2411 are from the datasheet. 221-2401 is assumed to be the same size.
+- The cable tie goes around the chain cable in front of the clamps. Slots (4 mm long) are on both sides of the cable, the tie returns through a groove in the underside.
+- The WAGO clamps snap in: each end stop has a lower bump that grips the clamp body and an upper bump that hooks over it below the lever tips, so a clamp stays put when you open its lever. Insert a clamp at an angle, one end first. The middle clamp is also held by clamping strips on the divider ribs.
+- USB-C and Grove share one U-shaped cutout in the rear wall, closed from above by the lid. The Grove cable loops behind the case and returns under a thin bar below the Grove socket, runs through a closed channel in the floor under the Atom and fans out to the three clamps.
+- The lid slides in from the USB end, rests on the Atom and is meant to click into place with two small detent bumps. No screws.
+- Printing: base floor down, lid flat. Designed to print without supports.
+- Tolerances per side: 0.2 mm for the Atom Lite (`CLEAR`), 0.25 mm across and 0.1 mm along the WAGO pockets (`W_CLEAR`, `L_CLEAR`), 0.15 mm for the sliding lid (`LID_SIDE`). Snap strength: `NUB_IN`, `HOOK_IN`, `PAD_P`. Adjust these in `gen_case.py` if something is too tight or too loose on your printer.
+- The cable entry is 6 x 2 mm for the flat ribbon cable of the chain. Change `CABLE_W` and `CABLE_H` for other cables. The lid opening is set by `BTN_W` and `BTN_R`.
+- Dimensions of the WAGO 221-2411 are taken from WAGO's STEP model (body 35.3 x 7.9 x 8.6 mm, 35.7 mm over the lever tips).
+- USB-C plugs with a thick grip (more than about 5.5 mm) can touch the lid.
 
 Case files: CC BY-SA 4.0. Code: MIT, see [LICENSE](LICENSE).
 
