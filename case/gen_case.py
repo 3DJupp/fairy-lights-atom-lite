@@ -9,6 +9,7 @@ WALL, FLOOR = 2.0, 3.0
 CLEAR     = 0.2                      # Spiel je Seite für den Atom Lite (0,1 war zu fest, 0,45 zu lose)
 W_CLEAR, L_CLEAR = 0.25, 0.1       # Spiel je Seite für die WAGOs quer / längs
 STOP_H, RIB_H = 6.9, 8.0             # Höhe Endanschläge (bleiben unter den Hebelspitzen bei 7,07) / Trennstege
+WAGO_LIFT = 1.2                      # Podest unter der gesamten WAGO-Aufnahme
 DIV_CUT   = 3.0                      # Trennstege an beiden Enden gekürzt, die Endanschläge stehen frei davor
 PAD_P, PAD_L = 0.3, 8.0              # Klemmleisten an den Trennstegen zur mittleren Klemme: Überstand, Länge
 CH_W, CH_Z0, BAR = 7.0, 1.0, 0.8     # Grove-Rückführung im Boden: Kanalbreite, Bodenhaut darunter, Steg unter der Grove-Buchse
@@ -35,7 +36,7 @@ PORT_W, PORT_R = 13.0, 1.5           # U-Ausschnitt in der Rückwand für Grove 
 # Schiebedeckel
 LID_T     = 2.2
 GROOVE_D  = 1.0                      # Nut-Tiefe in der Seitenwand
-ROOF      = 1.0                      # Material über der Nut
+ROOF      = 1.4                      # Material über der Nut
 LID_GAP   = 0.25                     # Luft unter dem Deckel
 LID_TOP   = 0.30                     # Luft über dem Deckel
 LID_SIDE  = 0.15                     # Luft seitlich in der Nut
@@ -48,7 +49,7 @@ BUMP_R, BUMP_X = 0.5, 9.0            # Rast-Noppen am Deckelende
 w_c, l_c = WAGO_W + 2*W_CLEAR, WAGO_L + 2*L_CLEAR
 inner_w  = N_WAGO*w_c + (N_WAGO-1)*RIB
 half_in  = inner_w/2
-half_out = half_in + WALL
+half_out = half_in + WALL + 0.4       # 1,4 mm Restwand hinter der Deckelnut
 atom_c   = ATOM + 2*CLEAR
 y_w0     = WALL + STRAIN_L
 y_w1     = y_w0 + l_c
@@ -102,24 +103,25 @@ case = rprism(-half_out,half_out,0,L_out,0,z_top,R_OUT)
 
 # Trennstege (gekürzt) + Endanschläge der Wagos
 centers = [(i-(N_WAGO-1)/2)*(w_c+RIB) for i in range(N_WAGO)]
-add = []
+wago_z = FLOOR + WAGO_LIFT
+add = [box(-half_in,half_in,y_w0-1.2,y_w1+1.2,FLOOR,wago_z)]
 for i in range(N_WAGO-1):
     xm = (centers[i]+centers[i+1])/2
-    add.append(box(xm-RIB/2,xm+RIB/2,y_w0+DIV_CUT,y_w1-DIV_CUT,FLOOR,FLOOR+RIB_H))
+    add.append(box(xm-RIB/2,xm+RIB/2,y_w0+DIV_CUT,y_w1-DIV_CUT,wago_z,wago_z+RIB_H))
 cavity = box(-half_in,half_in,WALL,y_div0,FLOOR,z_top+1)
 case = D(case,[cavity])
 # Endanschläge: außen je eine Finne an der Seitenwand, zwischen zwei Klemmen eine gemeinsame Finne (nicht am Trennsteg)
 fins = [(-half_in-0.1,centers[0]-2.0)] + [(centers[i]+2.0,centers[i+1]-2.0) for i in range(N_WAGO-1)] + [(centers[-1]+2.0,half_in+0.1)]
 for ye in (y_w0-1.2, y_w1):
-    for x0,x1 in fins: add.append(box(x0,x1,ye,ye+1.2,FLOOR,FLOOR+STOP_H))
+    for x0,x1 in fins: add.append(box(x0,x1,ye,ye+1.2,wago_z,wago_z+STOP_H))
     front = ye < y_w0
     for c in centers:
         for sgn in (-1,1):
             for inn,zz in ((NUB_IN,NUB_Z),(HOOK_IN,HOOK_Z)):
                 yn = y_w0-(NUB_R-inn) if front else y_w1+(NUB_R-inn)
-                add.append(sph(c+sgn*3.0,yn,FLOOR+zz,NUB_R))
+                add.append(sph(c+sgn*3.0,yn,wago_z+zz,NUB_R))
 # Klemmleisten an den Stegflächen zur mittleren Klemme, oben angeschrägt zum Einführen
-za, zb = FLOOR+0.4, FLOOR+RIB_H-0.8
+za, zb = wago_z+0.4, wago_z+RIB_H-0.8
 for sgn in (-1,1):
     xw = sgn*w_c/2
     for fy in (0.27,0.73):
@@ -144,7 +146,18 @@ cuts.append(window_y(-PORT_W/2,PORT_W/2,z_at,z_top+3,y_a1-1,L_out+1,PORT_R))    
 cuts.append(window_y(-CH_W/2,CH_W/2,CH_Z0,z_at-BAR,y_a1-3,L_out+1,0.8))             # Durchlass unter dem Steg
 cuts.append(box(-CH_W/2,CH_W/2,y_div0-0.1,y_a1-2.5,CH_Z0,FLOOR+0.01))               # Kanal im Boden unter dem Atom
 # Kabelfächer ("Y"): vom Kanal aus breit auf alle drei Klemmen
-cuts.append(prism_z([(-FAN_X,y_w1+1.4),(FAN_X,y_w1+1.4),(FAN_X,y_w1+3.0),(CH_W/2,y_div0),(-CH_W/2,y_div0),(-FAN_X,y_w1+3.0)],CH_Z0,FLOOR+0.01))
+# Tangentialer Übergang vom geraden Kanal in die beiden Fächerflanken.
+fan_end = y_w1 + 1.4
+fan_side = [(FAN_X, fan_end + 0.8)]
+for t in np.linspace(0, 1, 33):
+    ease = t*t*(3 - 2*t)
+    fan_side.append((FAN_X - (FAN_X - CH_W/2)*ease,
+                     y_w1 + 3.0 + (y_div0 - y_w1 - 3.0)*t))
+# Viertelkreis an beiden Ecken der breiten Mündung
+corner = [(FAN_X - 0.8 + 0.8*np.cos(a), fan_end + 0.8 + 0.8*np.sin(a))
+          for a in np.linspace(-np.pi/2, 0, 13)]
+flank = corner[:-1] + fan_side
+cuts.append(prism_z(flank + [(-x,y) for x,y in reversed(flank)], CH_Z0, FLOOR+0.01))
 # Kabelbinder: Schlitze links/rechts vom Kabel (schmal quer, 3 mm lang in Kabelrichtung),
 # Nut an der Unterseite quer dazwischen
 for yt in (WALL+5,):   # ein Kabelbinder genügt
@@ -152,8 +165,10 @@ for yt in (WALL+5,):   # ein Kabelbinder genügt
         cuts.append(box(sgn*TIE_X-TIE_T/2,sgn*TIE_X+TIE_T/2,yt-TIE_W/2,yt+TIE_W/2,-1,FLOOR+1))
     cuts.append(box(-TIE_X-TIE_T/2,TIE_X+TIE_T/2,yt-TIE_W/2,yt+TIE_W/2,-1,1.4))
 case = D(case,cuts)
-# Rast-Noppen auf der Hinterwand
-case = U([case]+[sph(sx*BUMP_X,L_out-WALL/2,z_g0-0.15,BUMP_R) for sx in (-1,1)])
+# Je zwei Rastpunkte hinten auf der Rückwand und vorn im Nutboden.
+detents = [(s*x,y) for x,y in ((BUMP_X,L_out-WALL/2),
+                               (half_in+GROOVE_D/2,WALL+5)) for s in (-1,1)]
+case = U([case]+[sph(x,y,z_g0-0.15,BUMP_R) for x,y in detents])
 
 # ---------------- Deckel ----------------
 xl = half_in + GROOVE_D - LID_SIDE
@@ -162,7 +177,7 @@ lid = rprism(-xl,xl,y_l0,L_out+LID_TAB,z_lb,z_lt,1.5)
 lcuts = []
 yb = y_a0+atom_c/2
 lcuts.append(rprism(-BTN_W/2,BTN_W/2,yb-BTN_W/2,yb+BTN_W/2,z_lb-1,z_lt+1,BTN_R))
-for sx in (-1,1): lcuts.append(sph(sx*BUMP_X,L_out-WALL/2,z_lb+0.1,BUMP_R+0.15))
+for x,y in detents: lcuts.append(sph(x,y,z_lb+0.1,BUMP_R+0.15))
 lid = D(lid,lcuts)
 
 case.export('case-base.stl'); lid.export('case-sliding-lid.stl')
