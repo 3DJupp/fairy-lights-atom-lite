@@ -9,7 +9,7 @@ substitutions:
   manufacturer: M5Stack
   model: ATOM Lite
   name: atom-lite-lichterkette
-  project_version: "1.1.2"
+  project_version: "1.2.0"
 
   # Lichterkette
   led_pin: GPIO26
@@ -286,70 +286,76 @@ light:
               it[i] = Color((uint8_t)(255 * v), (uint8_t)((100 + 70 * v) * v), (uint8_t)((15 + 50 * v) * v));
             }
       - addressable_lambda:
-          name: "Warmweiß funkelnd"
+          name: "Sanftes Funkeln"
           update_interval: 20ms
           lambda: |-
-            static float lvl[256];
+            // warmweiße Grundhelligkeit, einzelne LEDs glimmen langsam auf und wieder ab
+            static float ph[256];
+            static float rate[256];
             static uint32_t last = 0;
             float speed = id(effect_speed).state / 100.0f;
             if (!(speed > 0)) speed = 1;
             if (initial_run) {
-              for (int i = 0; i < 256; i++) lvl[i] = 0;
+              for (int i = 0; i < 256; i++) ph[i] = -1.0f;
+              last = millis();
             }
-            if (millis() - last < (uint32_t)(30 / speed)) return;
+            float dt = (millis() - last) / 1000.0f;
+            if (dt > 0.2f) dt = 0.2f;
             last = millis();
-            if ((random_uint32() % 100) < 25) lvl[random_uint32() % it.size()] = 1.0f;
             for (int i = 0; i < it.size() && i < 256; i++) {
-              lvl[i] *= 0.92f;
-              float v = 0.30f + 0.70f * lvl[i];
-              it[i] = Color((uint8_t)(255 * v), (uint8_t)(150 * v), (uint8_t)(55 * v));
+              if (ph[i] < 0) {
+                // im Mittel glimmen etwa 6 LEDs gleichzeitig
+                if (random_float() < 0.06f * dt * speed) {
+                  ph[i] = 0;
+                  rate[i] = 1.0f / (1.5f + 2.0f * random_float());   // 1,5 bis 3,5 s pro Glimmen
+                }
+              } else {
+                ph[i] += dt * rate[i] * speed;
+                if (ph[i] >= 1.0f) ph[i] = -1.0f;
+              }
+              float e = ph[i] < 0 ? 0.0f : sinf(3.14159f * ph[i]);
+              e = e * e;
+              float b = 0.45f + 0.55f * e;
+              it[i] = Color((uint8_t)(255 * b), (uint8_t)((150 + 50 * e) * b), (uint8_t)((55 + 60 * e) * b));
             }
-      # --- Bewegung nach oben ---
       - addressable_lambda:
-          name: "Aufsteigende Lichter"
-          update_interval: 25ms
+          name: "Atmen"
+          update_interval: 30ms
           lambda: |-
+            // ganze Kette atmet langsam in Warmweiß, ein Zyklus dauert 6 s
             float speed = id(effect_speed).state / 100.0f;
             if (!(speed > 0)) speed = 1;
-            const float period = 22.0f;
-            const float tail = 9.0f;
-            float head = fmodf((float)(millis() % 3600000) * speed * 0.012f, period);   // 12 LEDs pro Sekunde
+            float t = (float)(millis() % 3600000) / 1000.0f * speed;
+            float w = 0.5f - 0.5f * cosf(t * 6.28318f / 6.0f);
+            float b = 0.35f + 0.65f * w * w * (3.0f - 2.0f * w);
             for (int i = 0; i < it.size(); i++) {
-              float d = fmodf(head - (float) i, period);
-              if (d < 0) d += period;
-              float v = d < tail ? (1.0f - d / tail) : 0.0f;
-              float b = 0.05f + 0.95f * v * v;
               it[i] = Color((uint8_t)(255 * b), (uint8_t)(150 * b), (uint8_t)(55 * b));
             }
       - addressable_lambda:
-          name: "Weihnachts-Lauflicht"
-          update_interval: 25ms
-          lambda: |-
-            static const Color pal[3] = {Color(255, 0, 0), Color(0, 255, 0), Color(255, 150, 0)};
-            float speed = id(effect_speed).state / 100.0f;
-            if (!(speed > 0)) speed = 1;
-            const float period = 22.0f;
-            const float tail = 10.0f;
-            double pos = (double) millis() * speed * 0.012;
-            for (int i = 0; i < it.size(); i++) {
-              double x = pos - i;
-              long k = (long) floor(x / period);
-              float d = (float)(x - k * period);
-              float v = d < tail ? (1.0f - d / tail) : 0.0f;
-              v = 0.04f + 0.96f * v * v;
-              Color c = pal[((k % 3) + 3) % 3];
-              it[i] = Color((uint8_t)(c.r * v), (uint8_t)(c.g * v), (uint8_t)(c.b * v));
-            }
-      - addressable_lambda:
-          name: "Zuckerstange"
+          name: "Bunt klassisch"
           update_interval: 30ms
           lambda: |-
+            // wie eine alte bunte Lichterkette: feste Farben im Wechsel, jede LED glimmt langsam für sich
+            static const Color pal[5] = {
+              Color(255, 25, 5), Color(255, 120, 0), Color(20, 170, 20), Color(30, 60, 255), Color(255, 190, 40)
+            };
+            static float phase[256];
+            static float freq[256];
             float speed = id(effect_speed).state / 100.0f;
             if (!(speed > 0)) speed = 1;
-            int offset = ((uint32_t)(millis() * speed) / 120) % 6;
-            for (int i = 0; i < it.size(); i++) {
-              it[i] = (((i + 6 - offset) / 3) % 2 == 0) ? Color(255, 0, 0) : Color(255, 255, 255);
+            if (initial_run) {
+              for (int i = 0; i < 256; i++) {
+                phase[i] = 6.28318f * random_float();
+                freq[i] = 0.10f + 0.20f * random_float();   // 0,1 bis 0,3 Hz
+              }
             }
+            float t = (float)(millis() % 3600000) / 1000.0f * speed;
+            for (int i = 0; i < it.size() && i < 256; i++) {
+              float b = 0.55f + 0.45f * sinf(t * 6.28318f * freq[i] + phase[i]);
+              Color c = pal[i % 5];
+              it[i] = Color((uint8_t)(c.r * b), (uint8_t)(c.g * b), (uint8_t)(c.b * b));
+            }
+      # --- Bunt ---
       - addressable_lambda:
           name: "Regenbogen"
           update_interval: 30ms
@@ -371,80 +377,4 @@ light:
                 default: r = 1; b = x; break;
               }
               it[i] = Color((uint8_t)(r * 255), (uint8_t)(g * 255), (uint8_t)(b * 255));
-            }
-      # --- Bewegung nach unten ---
-      - addressable_lambda:
-          name: "Schneefall"
-          update_interval: 30ms
-          lambda: |-
-            static float pos[8];
-            static float vel[8];
-            static bool act[8];
-            static uint32_t last = 0;
-            float speed = id(effect_speed).state / 100.0f;
-            if (!(speed > 0)) speed = 1;
-            if (initial_run) {
-              for (int k = 0; k < 8; k++) act[k] = false;
-              it.all() = Color::BLACK;
-              last = millis();
-            }
-            float dt = (millis() - last) / 1000.0f;
-            if (dt > 0.2f) dt = 0.2f;
-            last = millis();
-            it.all().fade_to_black(25);
-            if ((random_uint32() % 100) < 6) {
-              for (int k = 0; k < 8; k++) {
-                if (!act[k]) {
-                  act[k] = true;
-                  pos[k] = it.size() - 1;
-                  vel[k] = 4.0f + 6.0f * random_float();
-                  break;
-                }
-              }
-            }
-            for (int k = 0; k < 8; k++) {
-              if (!act[k]) continue;
-              pos[k] -= vel[k] * speed * dt;
-              if (pos[k] < 0) { act[k] = false; continue; }
-              it[(int) pos[k]] = Color(190, 215, 255);
-            }
-      # --- Weihnachtlich bunt ---
-      - addressable_lambda:
-          name: "Weihnachtsfunkeln"
-          update_interval: 20ms
-          lambda: |-
-            static const Color palette[4] = {
-              Color(255, 0, 0), Color(0, 255, 0), Color(255, 160, 0), Color(255, 255, 255)
-            };
-            static uint32_t last = 0;
-            float speed = id(effect_speed).state / 100.0f;
-            if (!(speed > 0)) speed = 1;
-            if (initial_run) it.all() = Color::BLACK;
-            if (millis() - last < (uint32_t)(50 / speed)) return;
-            last = millis();
-            it.all().fade_to_black(10);
-            if ((random_uint32() % 100) < 30) {
-              it[random_uint32() % it.size()] = palette[random_uint32() % 4];
-            }
-      - addressable_lambda:
-          name: "Tannenbaum"
-          update_interval: 40ms
-          lambda: |-
-            static const Color lamps[3] = {Color(255, 0, 0), Color(255, 160, 0), Color(255, 255, 255)};
-            float speed = id(effect_speed).state / 100.0f;
-            if (!(speed > 0)) speed = 1;
-            float t = millis() % 3600000 * speed / 1000.0f;
-            int n = it.size();
-            for (int i = 0; i < n; i++) {
-              if (i >= n - 3) {
-                // Stern an der Spitze
-                float b = 0.75f + 0.25f * sinf(t * 3.0f);
-                it[i] = Color((uint8_t)(255 * b), (uint8_t)(190 * b), (uint8_t)(60 * b));
-              } else if (i % 5 == 0) {
-                float b = 0.5f + 0.5f * sinf(t * 2.0f + i);
-                Color c = lamps[(i / 5) % 3];
-                it[i] = Color((uint8_t)(c.r * b), (uint8_t)(c.g * b), (uint8_t)(c.b * b));
-              } else {
-                it[i] = Color(0, 80, 0);
-              }
             }

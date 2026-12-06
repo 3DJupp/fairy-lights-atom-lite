@@ -47,7 +47,7 @@ Features:
 
 - Light entity with brightness limit applied at the output (the slider in Home Assistant keeps meaning "percent of the limit")
 - Settings that survive a reboot: **max brightness**, **effect speed**, **start behaviour** (off / on / last state), **auto-off** (1, 2, 4, 8 h)
-- Christmas effects written for a tree where the controller sits at the bottom and the chain runs upwards (LED 0 = bottom): candle light, warm white twinkle, rising lights, red/green/gold chase, candy cane, rainbow (all moving up), snowfall (moving down), colourful twinkle, tree with star on top
+- Calm effects that look like real fairy lights: candle light, soft warm white twinkle, slow breathing, classic multicolour (each bulb glows on its own) and a rainbow that moves up the tree (LED 0 = bottom)
 - Bluetooth proxy for Home Assistant, restart button, Wi-Fi signal, node status, push button of the Atom Lite toggles the light
 - Config style with substitutions, so name, pin, LED count and colour order are changed in one place
 
