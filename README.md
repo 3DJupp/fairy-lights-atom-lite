@@ -16,7 +16,7 @@ This project combines a tiny **M5Stack Atom Lite**, three **WAGO 221-2411** leve
 
 | | |
 |---|---|
-| Light chain | ZWOOS 10 m / 66 LED USB fairy lights, model DCYQ10-66, [Amazon](https://link.amazon/B0629tUVx) (6.99 EUR when bought) |
+| Light chain | ZWOOS 10 m / 66 LED USB fairy lights, model DCYQ10-66, [Amazon](https://link.amazon/B0gSoE0SN) (6.99 EUR when bought) |
 | Original controller | USB-A stick with Bluetooth ("iDeal LED" app) and IR remote only, replaced here. Details in [docs/original-controller.md](docs/original-controller.md) |
 | New controller | M5Stack Atom Lite (ESP32), any ESP32 works |
 | Power | 5 V via USB-C into the Atom Lite |
