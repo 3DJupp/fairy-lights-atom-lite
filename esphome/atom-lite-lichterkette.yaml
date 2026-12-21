@@ -9,7 +9,7 @@ substitutions:
   manufacturer: M5Stack
   model: ATOM Lite
   name: atom-lite-lichterkette
-  project_version: "1.2.0"
+  project_version: "1.3.0"
 
   # Lichterkette
   led_pin: GPIO26
@@ -186,14 +186,37 @@ binary_sensor:
   - platform: status
     name: "Node Status"
     id: system_status
-  # Taster auf dem Atom Lite: schaltet die Kette um
+  # Taster auf dem Atom Lite
+  #   kurz: an mit zufälligem Effekt bzw. Wechsel auf einen anderen zufälligen Effekt
+  #   lang (ab 1 s gehalten): aus
   - platform: gpio
     name: "Taster"
     pin:
       number: GPIO39
       inverted: true
-    on_press:
-      - light.toggle: kette
+    on_multi_click:
+      - timing:
+          - ON for at least 1s
+        then:
+          - light.turn_off: kette
+    on_click:
+      min_length      then:
+        - lambda: |-
+            // Effekt-Index 0 = kein Effekt, 1..n = Effekte aus der Liste
+            // aus: einschalten mit zufälligem Effekt; an: anderen zufälligen Effekt wählen
+            auto *k = id(kette);
+            const uint32_t n = k->get_effects().size();
+            auto call = k->turn_on();
+            if (n > 0) {
+              const uint32_t cur = k->remote_values.is_on() ? k->get_current_effect_index() : 0;
+              uint32_t next;
+              do {
+                next = 1 + random_uint32() % n;
+              } while (n > 1 && next == cur);
+              call.set_effect(next);
+            }
+            call.perform();
+               call.perform();
 
 # IR-Empfänger der alten Platine (vorerst deaktiviert, Pin noch klären)
 # remote_receiver:
