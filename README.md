@@ -48,7 +48,7 @@ Features:
 - Light entity with brightness limit applied at the output (the slider in Home Assistant keeps meaning "percent of the limit")
 - Settings that survive a reboot: **max brightness**, **effect speed**, **start behaviour** (off / on / last state), **auto-off** (1, 2, 4, 8 h)
 - Calm effects that look like real fairy lights: candle light, soft warm white twinkle, slow breathing, classic multicolour (each bulb glows on its own) and a rainbow that moves up the tree (LED 0 = bottom)
-- Bluetooth proxy for Home Assistant, restart button, Wi-Fi signal, node status, push button of the Atom Lite toggles the light
+- Bluetooth proxy for Home Assistant, restart button, Wi-Fi signal, node status, push button of the Atom Lite: short press turns the light on with a random effect or switches to another random effect, long press (1 s) turns it off
 - Config style with substitutions, so name, pin, LED count and colour order are changed in one place
 
 Entity and effect names are German, change them to taste.
